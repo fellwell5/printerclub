@@ -1,0 +1,28 @@
+{
+    "name": "fellwell5/printerclub",
+    "description": "Print on Little Printer compatible devices, with scheduled receipts",
+    "license": "MIT",
+    "type": "project",
+    "require": {
+        "auth0/auth0-php": "^7.6",
+        "vlucas/phpdotenv": "^5.3",
+        "robmorgan/phinx": "^0.12.5",
+        "delfimov/translate": "^2.6",
+        "slim/slim": "^4.7",
+        "slim/http": "^1.2",
+        "slim/psr7": "^1.3",
+        "guzzlehttp/guzzle": "^7.9",
+        "sabre/vobject": "^5.0",
+        "chillerlan/php-qrcode": "^6.0",
+        "psr/container": "^1.1"
+    },
+    "autoload": {
+        "files": [
+            "functions/guzzle_compat.php",
+            "functions/__init.php"
+        ],
+        "classmap": [
+            "Classes/"
+        ]
+    }
+}

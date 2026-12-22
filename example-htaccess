@@ -1,0 +1,20 @@
+# Never serve hidden files (.env, .git), except for certificate renewal
+RedirectMatch 404 "/\.(?!well-known)"
+# Code and settings that only PHP itself needs
+RedirectMatch 404 "^/(vendor|db|bin|Classes|translations|composer\.(json|lock)|phinx\.php|README\.md)(/|$)"
+
+ErrorDocument 400 /app-error.php?status=400
+ErrorDocument 403 /app-error.php?status=403
+ErrorDocument 404 /app-error.php?status=404
+ErrorDocument 500 /app-error.php?status=500
+ErrorDocument 503 /app-error.php?status=503
+
+# For HTTPS behind Reverse Proxy
+#SetEnvIf X-Forwarded-Proto https HTTPS=on
+
+RewriteEngine On
+#RewriteCond %{HTTPS} off
+#RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+RewriteRule "^verify/(.*?)/?$" "/app-printerverify.php?id=$1" [L,QSA]
+RewriteRule "^print/(.*?)/?$" "/app-posterfont.php?printer_id=$1" [L,QSA]
+RewriteRule "^public/(.*?)/?$" "/app-posterfont.php?public_id=$1" [L,QSA]
