@@ -12,6 +12,7 @@ import json
 import os
 import select
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -126,6 +127,42 @@ class Folder:
         image.save(os.path.join(self.path, "%d.png" % time.time_ns()))
 
 
+class Buttons:
+    """Up to two buttons between a GPIO pin and ground. What they print is set on the website."""
+
+    def __init__(self, pins):
+        self.pressed = threading.Event()
+        self.waiting = set()
+        self.buttons = []
+        if pins:
+            from gpiozero import Button  # Part of Raspberry Pi OS
+            for number, pin in enumerate(pins, 1):
+                button = Button(pin, bounce_time=0.05)
+                button.when_pressed = lambda number=number: self.press(number)
+                self.buttons.append(button)
+
+    def press(self, number):
+        self.waiting.add(number)
+        self.pressed.set()
+
+    def wait(self, seconds):
+        """Sleeps, but wakes up as soon as somebody presses a button."""
+        self.pressed.wait(seconds)
+
+    def take(self):
+        self.pressed.clear()
+        numbers = sorted(self.waiting)
+        self.waiting.difference_update(numbers)
+        return numbers
+
+
+def pin_list(text):
+    pins = [int(pin) for pin in text.split(",")]
+    if len(pins) > 2:
+        raise argparse.ArgumentTypeError("at most two buttons")
+    return pins
+
+
 PRINTERS = {"escpos": EscPos, "paperang": Paperang, "folder": Folder}
 
 
@@ -178,6 +215,10 @@ class Server:
     def report(self, job, printed):
         self.request("/jobs/%d" % job, {"printed": printed})
 
+    def button(self, number):
+        _, _, body = self.request("/button", {"button": number})
+        log("Button %d: %s" % (number, "print is on its way" if json.loads(body)["printed"] else "nothing to print"))
+
 
 def work(server, printer, rotate):
     """One round. Returns True when there may be more to print."""
@@ -221,6 +262,7 @@ def main():
     parser.add_argument("--state", default="~/.config/printerclub/printer.json", help="file for the secret of this printer (default %(default)s)")
     parser.add_argument("--language", default="en", choices=["en", "de"], help="language of the first print")
     parser.add_argument("--no-rotate", action="store_true", help="for printers where the paper comes out at the top")
+    parser.add_argument("--buttons", type=pin_list, metavar="PIN,PIN", help="GPIO numbers of one or two buttons, for example 17,27")
     parser.add_argument("--once", action="store_true", help="print what is waiting and stop")
     options = parser.parse_args()
 
@@ -232,6 +274,7 @@ def main():
     # Paper that hangs down at the front can only be read when the end of the print comes out first
     rotate = not options.no_rotate and options.printer != "folder"
 
+    buttons = Buttons(options.buttons)
     waiting = None
     while True:
         wait = POLL_SECONDS
@@ -241,6 +284,9 @@ def main():
                 log("Printer ready")
                 waiting = False
             try:
+                for number in buttons.take():
+                    if "token" in server.state:
+                        server.button(number)
                 while work(server, printer, rotate) and printer.ready():
                     pass
             except (OSError, ValueError) as err:  # No network or no valid answer
@@ -250,10 +296,11 @@ def main():
             if waiting is not True:
                 log("Waiting for the printer ...")
                 waiting = True
+            buttons.take()  # Nobody wants a print hours after pressing
             wait = RETRY_SECONDS
         if options.once:
             break
-        time.sleep(wait)
+        buttons.wait(wait)
 
 
 if __name__ == "__main__":

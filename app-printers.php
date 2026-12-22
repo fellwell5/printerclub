@@ -256,6 +256,11 @@
                               <span><ion-icon name="globe-outline"></ion-icon> <?php echo e(tr("Öffentliche Links")); ?></span>
                           </a>
                       </li>
+                      <li id="openCase" data-dismiss="modal">
+                          <a href="#" class="btn sheet-item">
+                              <span><ion-icon name="happy-outline"></ion-icon> <?php echo e(tr("Gesicht und Knöpfe")); ?></span>
+                          </a>
+                      </li>
                       <li class="openSharedPrinterSheet" id="openSharedPrinterSheetFromEdit" data-dismiss="modal">
                           <a href="#" class="btn sheet-item">
                               <span><ion-icon name="person-add-outline"></ion-icon> <?php echo $t->t("Add User"); ?></span>
@@ -322,6 +327,44 @@
         </div>
     </div>
 
+    <div class="modal fade" id="caseDialog" tabindex="-1" role="dialog" aria-labelledby="caseTitle">
+        <div class="modal-dialog" role="document">
+            <form class="modal-content" id="caseForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="caseTitle"><?php echo e(tr("Gesicht und Knöpfe")); ?></h5>
+                </div>
+                <div class="modal-body">
+                    <p><?php echo e(tr("Hat dein Gehäuse vorne ein Fenster, bleibt nach jedem Druck ein Gesicht darin stehen. Kommt das Papier oben heraus und hängt frei, schalte das Gesicht aus.")); ?></p>
+                    <div id="caseFaces" class="face-list" role="radiogroup" aria-label="<?php echo e(tr("Gesicht")); ?>"></div>
+                    <fieldset id="caseSizes" class="mt-3">
+                        <legend class="label"><?php echo e(tr("Maße deines Gehäuses in Millimetern")); ?></legend>
+                        <p class="small text-muted"><?php echo e(tr("Druck das Maßband, lass es im Drucker und lies die Zahlen ab.")); ?></p>
+                        <button type="button" id="caseRuler" class="btn btn-secondary btn-sm mb-2"><?php echo e(tr("Maßband drucken")); ?></button>
+                        <div class="form-row">
+                            <?php foreach (PrinterCase::sizes() as $key => [$label, $min, $max]) { ?>
+                            <div class="form-group col-6">
+                                <label class="label" for="case_<?php echo $key; ?>"><?php echo e($label); ?></label>
+                                <input type="number" class="form-control" id="case_<?php echo $key; ?>" name="<?php echo $key; ?>" min="<?php echo $min; ?>" max="<?php echo $max; ?>" step="1" required>
+                            </div>
+                            <?php } ?>
+                        </div>
+                    </fieldset>
+                    <?php foreach ([1, 2] as $number) { ?>
+                    <div class="form-group">
+                        <label class="label" for="case_button_<?php echo $number; ?>"><?php echo e(tr("Knopf %d druckt", $number)); ?></label>
+                        <select class="form-control" id="case_button_<?php echo $number; ?>" name="button_<?php echo $number; ?>"></select>
+                    </div>
+                    <?php } ?>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-link" data-dismiss="modal"><?php echo e(tr("Schließen")); ?></button>
+                    <button type="button" class="btn btn-link" id="caseTest"><?php echo e(tr("Speichern und testen")); ?></button>
+                    <button type="submit" class="btn btn-primary" id="caseSave"><?php echo e(tr("Speichern")); ?></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 <?php
   require_once "functions/footer.php";
 ?>
@@ -341,6 +384,7 @@
                 $("#changeDisplaynameText").val(data.friendly_name);
 
                 $("#openLinksFromEdit").data("printerid", printer_id);
+                $("#openCase").data("printerid", printer_id).toggle(String(data.printer_uri).startsWith("direct:"));
                 $("#openSharedPrinterSheetFromEdit").data("printerid", printer_id);
                 $("#editPrinterSheet").modal("show");
               }
@@ -630,3 +674,4 @@
 </script>
 <script src="/assets/js/common.js"></script>
 <script src="/assets/js/links.js"></script>
+<script src="/assets/js/case.js"></script>

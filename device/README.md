@@ -6,7 +6,7 @@ five seconds and puts them on paper. No ports have to be opened. device.li is no
 | Printer | Option | State |
 |---|---|---|
 | Receipt printers with ESC/POS over USB, 384 dots per line | `--printer escpos` | untested with a real printer |
-| Paperang over Bluetooth | `--printer paperang --address <address>` | untested with a real printer |
+| Paperang over Bluetooth | `--printer paperang --address <address>` | works |
 | None, saves pictures | `--printer folder --device <folder>` | works |
 
 ## Install
@@ -21,6 +21,32 @@ five seconds and puts them on paper. No ports have to be opened. device.li is no
    `sudo systemctl enable --now printerclub-printer`
 
 A Paperang accepts one connection at a time, so it works either with device.li or directly. Stop the other service first.
+
+## Which Raspberry Pi
+
+Every Raspberry Pi with network works, the program only asks for prints and passes them on. The server draws them.
+A Pi Zero W or Zero 2 W is enough. For a USB printer it needs a micro USB adapter (OTG). A printer with its own power supply never gets
+its power from the Pi.
+
+## Buttons
+
+One or two push buttons, each between a GPIO pin and ground (GND). No resistor is needed.
+
+1. `sudo apt install python3-gpiozero python3-lgpio`
+2. Add the GPIO numbers to the command, for example `--buttons 17,27` (pins 11 and 13 on the header)
+3. On the website choose what they print: "Printers", edit, "Face and buttons"
+
+## A face in the window
+
+Some cases let the paper run down behind a front with a window. printerclub can print a face above every print and stop the paper
+so that the face stays in the window. The next print pushes it out, then it hangs at the end of that print.
+
+1. On the website open "Printers", edit, "Face and buttons" and choose a face
+2. Print the ruler and leave the paper in the printer
+3. Read off the millimetres at the top and the bottom of the window and at the tear edge, and enter them
+4. "Save and test" prints a face
+
+This works for paper that hangs down at the front, so without `--no-rotate`. Every print needs as much more paper as the tear edge is away.
 
 ## Good to know
 
@@ -39,4 +65,5 @@ Every request after the first one sends the header `X-Device-Token`.
 |---|---|
 | `POST /api/device` with `{"model": "...", "language": "en"}` | `201` with `token` and `code` |
 | `GET /api/device/next` | `200` with a PNG (384 dots wide, black and white) and the header `X-Job-Id`, `204` when there is nothing, `401` when the printer was deleted |
+| `POST /api/device/button` with `{"button": 1}` | `200` with `printed`, which is `false` when the button has nothing to do |
 | `POST /api/device/jobs/<id>` with `{"printed": true}` | `204`. After `false` or three minutes without a report the print is offered again |

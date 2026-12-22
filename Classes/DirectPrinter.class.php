@@ -1,5 +1,6 @@
 <?php
 use Bon\Canvas;
+use Bon\Face;
 use Bon\Lang;
 use Bon\System;
 
@@ -67,7 +68,13 @@ class DirectPrinter
         return (int) substr($printer_uri, strlen(self::PREFIX));
     }
 
-    private function add(string $printer_uri, string $png, int $wait): bool
+    /** Prints something without a face above it */
+    public function printPlain(string $printer_uri, string $png): bool
+    {
+        return $this->add($printer_uri, $png, 600, true);
+    }
+
+    private function add(string $printer_uri, string $png, int $wait, bool $plain = false): bool
     {
         $device_id = self::id($printer_uri);
         $exists = self::query("SELECT 1 FROM devices WHERE device_id = ?", [$device_id])->fetchColumn();
@@ -75,10 +82,11 @@ class DirectPrinter
         if (!$exists || $waiting >= self::MAX_WAITING) {
             return false;
         }
-        $stmt = Databases::pdo()->prepare("INSERT INTO device_jobs (device_id, image, expires_at) VALUES (?, ?, ?)");
+        $stmt = Databases::pdo()->prepare("INSERT INTO device_jobs (device_id, image, expires_at, plain) VALUES (?, ?, ?, ?)");
         $stmt->bindValue(1, $device_id, PDO::PARAM_INT);
         $stmt->bindValue(2, $png, PDO::PARAM_LOB);
         $stmt->bindValue(3, time() + $wait, PDO::PARAM_INT);
+        $stmt->bindValue(4, (int) $plain, PDO::PARAM_INT);
         return $stmt->execute();
     }
 
@@ -186,7 +194,7 @@ class DirectPrinter
             self::query("UPDATE devices SET last_seen = ? WHERE device_id = ?", [$now, $device["device_id"]]);
         }
         $job = self::query(
-            "SELECT job_id, image, attempts, taken_at FROM device_jobs
+            "SELECT job_id, image, plain, attempts, taken_at FROM device_jobs
              WHERE device_id = ? AND expires_at > ? AND attempts < ? AND (taken_at IS NULL OR taken_at < ?) ORDER BY job_id LIMIT 1",
             [$device["device_id"], $now, self::MAX_ATTEMPTS, $now - self::PRINT_SECONDS]
         )->fetch();
@@ -194,7 +202,14 @@ class DirectPrinter
             return null;
         }
         $taken = self::query("UPDATE device_jobs SET taken_at = ?, attempts = attempts + 1 WHERE job_id = ? AND attempts = ?", [$now, $job["job_id"], $job["attempts"]]);
-        return $taken->rowCount() === 1 ? $job : null;
+        if ($taken->rowCount() !== 1) {
+            return null;
+        }
+        // Only now, so a changed setting also counts for prints that are already waiting
+        if ($device["face"] !== null && !$job["plain"]) {
+            $job["image"] = Face::above($job["image"], $device);
+        }
+        return $job;
     }
 
     /** The device reports what happened to a print */

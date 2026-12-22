@@ -44,6 +44,18 @@ $app->group('/device', function (RouteCollectorProxy $group) use ($device_json) 
         DirectPrinter::finish($device, (int) $args["id"], $printed);
         return $response->withStatus(204);
     });
+
+    $group->post('/button', function ($request, $response) use ($device_json) {
+        $device = DirectPrinter::device($request->getHeaderLine("X-Device-Token"));
+        if (!$device) {
+            return $device_json($response, ["error" => "Unknown printer"], 401);
+        }
+        $button = ((array) $request->getParsedBody())["button"] ?? null;
+        if ($button !== 1 && $button !== 2) {
+            throw new HttpBadRequestException($request, "Field button must be 1 or 2.");
+        }
+        return $device_json($response, ["printed" => PrinterCase::press($device, $button)]);
+    });
 });
 
 // The owner types in the code that came out of the printer
