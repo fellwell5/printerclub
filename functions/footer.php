@@ -23,8 +23,8 @@
                 <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo e(tr("Schließen")); ?>"><ion-icon name="close-outline"></ion-icon></button>
                 <?php if ($logged_in) { ?>
                     <div class="drawer-user">
-                        <img src="<?php echo e($cl->userInfo["picture"]); ?>" alt="" class="avatar">
-                        <div><strong><?php echo e($cl->userInfo["name"]); ?></strong><br><small><?php echo e($cl->userInfo["email"]); ?></small></div>
+                        <?php echo avatar($display_name, $cl->userInfo["picture"] ?? null); ?>
+                        <div><strong><?php echo e($display_name); ?></strong><?php if ($display_name !== $cl->userInfo["email"]) { ?><br><small><?php echo e($cl->userInfo["email"]); ?></small><?php } ?></div>
                     </div>
                     <?php
                         $menu_link("app-bons.php", "receipt-outline", "Bons");

@@ -50,12 +50,14 @@
         <?php } ?>
         <a href="/app-index.php" class="topbar-name"><img src="/assets/img/logo.svg" alt="" width="34" height="34"> printerclub</a>
         <?php if ($cl->isLoggedIn()) {
+            $display_name = $db->query("SELECT `display_name` FROM `users` WHERE `user_id`=".intval($_SESSION["user_id"]).";")->fetch_assoc()["display_name"] ?? "";
+            $display_name = trim($display_name) !== "" ? $display_name : $cl->userInfo["name"];
             $unread = $db->query("SELECT COUNT(*) AS `unread` FROM `notifications` WHERE `user_id`=".intval($_SESSION["user_id"])." AND `read`=0;")->fetch_assoc()["unread"];
             ?>
             <a href="/app-notifications.php" class="topbar-button" aria-label="<?php echo e(tr("Benachrichtigungen")); ?>">
                 <ion-icon name="notifications-outline"></ion-icon>
                 <?php if ($unread > 0) { ?><span class="badge badge-danger"><?php echo intval($unread); ?></span><?php } ?>
             </a>
-            <a href="/app-settings.php" class="topbar-button"><img src="<?php echo e($cl->userInfo["picture"]); ?>" alt="<?php echo e($cl->userInfo["name"]); ?>" class="avatar"></a>
+            <a href="/app-settings.php" class="topbar-button" aria-label="<?php echo e($t->t("Settings")); ?>"><?php echo avatar($display_name, $cl->userInfo["picture"] ?? null); ?></a>
         <?php } ?>
     </header>

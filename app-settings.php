@@ -31,9 +31,6 @@ $t->setLanguage($_SESSION["User_Language"]);
     <div id="page">
         
         <div class="section mt-4 text-center">
-            <div>
-                <img src="<?php echo e($cl->userInfo["picture"]); ?>" alt="<?php echo e($cl->userInfo["name"]); ?>">
-            </div>
             <?php
                 if (!empty($_SESSION["alert"]["set"])) {
                     echo "<div class='alert alert-".$_SESSION["alert"]["type"]." mb-1 alert-dismissable' role='alert'>";
@@ -52,18 +49,17 @@ $t->setLanguage($_SESSION["User_Language"]);
         </div>
 
 
+        <div class="section mb-3"><div class="card account-card">
+            <?php echo avatar($display_name, $cl->userInfo["picture"] ?? null, "avatar-large"); ?>
+            <div class="account-text">
+                <h1><?php echo e($display_name); ?></h1>
+                <div class="text-muted"><?php echo e($user_row["email"]); ?></div>
+                <button type="button" class="btn btn-link btn-sm" data-toggle="modal" data-target="#changeDisplaynameDialog"><?php echo $t->t("Change Displayname"); ?></button>
+            </div>
+        </div></div>
+
         <div class="list-title mt-2"><?php echo $t->t("Profile"); ?>-<?php echo $t->t("Settings"); ?></div>
         <ul class="menu-list">
-            <li>
-                <a href="#" class="menu-item" data-toggle="modal" data-target="#changeDisplaynameDialog">
-                    <div class="menu-text">
-                        <div><?php echo $t->t("Displayname"); ?></div>
-                        <span class="text-muted" id="DisplaynameSpan"><?php
-                            echo e($user_row["display_name"]);
-                        ?></span>
-                    </div>
-                </a>
-            </li>
             <div class="modal fade" id="changeDisplaynameDialog" data-backdrop="static" tabindex="-1" role="dialog">
                 <div class="modal-dialog" role="document">
                     <div class="modal-content">
@@ -91,14 +87,6 @@ $t->setLanguage($_SESSION["User_Language"]);
                     </div>
                 </div>
             </div>
-            <li>
-                <div class="menu-item">
-                    <div class="menu-text">
-                        <div><?php echo $t->t("E-Mail Address"); ?></div>
-                        <span class="text-muted"><?php echo e($user_row["email"]); ?></span>
-                    </div>
-                </div>
-            </li>
             <li>
                 <a href="#" class="menu-item" data-toggle="modal" data-target="#changeLanguageSheet">
                     <div class="menu-text">
@@ -351,19 +339,7 @@ $t->setLanguage($_SESSION["User_Language"]);
                     display_name: $("#changeDisplaynameText").val()
                 },
                 success: function() {
-                    $("#changeDisplaynameButton").removeAttr("disabled").html('<?php echo $t->t("Change"); ?>');
-                    $("#changeDisplaynameText").removeAttr("readonly");
-                    $('#changeDisplaynameDialog').modal('hide');
-                    $("#DisplaynameSpan").text($("#changeDisplaynameText").val());
-                    $("body").toastbox({
-                        position: "center",
-                        icon: "checkmark-circle-outline",
-                        icon_class: "text-success",
-                        taptoclose: true,
-                        autoclose: 2000,
-                        closebtn: false,
-                        text: "<?php echo $t->t("Changed"); ?>"
-                    });
+                    location.reload(); // The name is also in the menu and in the initials
                 }
             })
             .fail(function(xhr) {
