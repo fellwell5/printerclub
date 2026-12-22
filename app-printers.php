@@ -64,11 +64,9 @@
                         </thead>
                         <tbody>
                           <?php
-                            $result = $db->query("SELECT `printers`.*, `users`.`display_name`, `printer_public`.`public_id` FROM `user_printer`
+                            $result = $db->query("SELECT `printers`.*, `users`.`display_name`, (SELECT COUNT(*) FROM `printer_links` WHERE `printer_links`.`printer_id`=`printers`.`printer_id` AND `printer_links`.`active`=1) AS `links` FROM `user_printer`
                               JOIN `printers` ON
                                 `user_printer`.`printer_id`=`printers`.`printer_id`
-                              LEFT JOIN `printer_public` ON
-                                  `user_printer`.`printer_id`=`printer_public`.`printer_id`
                               JOIN `users` ON
                                 `printers`.`owner_id`=`users`.`user_id`
                               WHERE `user_printer`.`user_id`=".$_SESSION["user_id"].";"
@@ -145,15 +143,10 @@
                                         </div>";
                                     }?></td>
                                     <td><?php
-                                      if (!is_null($row["public_id"])) {
-                                        echo "<a href=\"/public/".$row["public_id"]."\" target=\"_blank\" class=\"btn btn-icon btn-primary mr-2\">
-                                            <ion-icon name=\"globe-outline\" role=\"img\"></ion-icon>
-                                        </a>";
-                                      } else {
-                                        echo "<button class=\"btn btn-icon btn-secondary mr-2 ".($row["owner_id"] == $_SESSION["user_id"] ? "edit_printer_btn\"":"\" disabled")." data-printerid=\"".$row["printer_id"]."\">
-                                            <ion-icon name=\"globe-outline\" role=\"img\"></ion-icon>
-                                        </button>";
-                                      }
+                                      $own = $row["owner_id"] == $_SESSION["user_id"];
+                                      echo "<button type=\"button\" class=\"btn btn-icon ".($row["links"] > 0 ? "btn-primary" : "btn-secondary")." mr-2 open_links_btn\" data-printerid=\"".$row["printer_id"]."\" aria-label=\"".e(tr("Öffentliche Links"))."\"".($own ? "" : " disabled").">
+                                          <ion-icon name=\"globe-outline\"></ion-icon>
+                                      </button>";
                                       if ($row["owner_id"] == $_SESSION["user_id"]) {
                                         echo "<button type=\"button\" class=\"btn btn-icon btn-warning mr-2 edit_printer_btn\" data-printerid=\"".$row["printer_id"]."\">
                                             <ion-icon name=\"create-outline\" role=\"img\" aria-label=\"".$t->t("Edit")."\"></ion-icon>
@@ -258,15 +251,9 @@
                               <span><ion-icon name="text-outline"></ion-icon> <?php echo $t->t("Change Displayname"); ?></span>
                           </a>
                       </li>
-                      <li id="changePrinterPublicBtn" data-dismiss="modal">
+                      <li class="open_links_btn" id="openLinksFromEdit" data-dismiss="modal">
                           <a href="#" class="btn sheet-item">
-                              <span><ion-icon name="globe-outline"></ion-icon> <?php echo $t->t("Make public"); ?></span>
-                              <span><ion-icon name="" id="PrinterPublicIcon"></ion-icon></span>
-                          </a>
-                      </li>
-                      <li id="printPublicURLBtn" data-dismiss="modal">
-                          <a href="#" class="btn sheet-item">
-                              <span><ion-icon name="qr-code-outline"></ion-icon> <?php echo $t->t("Print public link on printer"); ?></span>
+                              <span><ion-icon name="globe-outline"></ion-icon> <?php echo e(tr("Öffentliche Links")); ?></span>
                           </a>
                       </li>
                       <li class="openSharedPrinterSheet" id="openSharedPrinterSheetFromEdit" data-dismiss="modal">
@@ -313,6 +300,28 @@
     </div>
 
 
+    <div class="modal fade" id="linksDialog" tabindex="-1" role="dialog" aria-labelledby="linksTitle">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="linksTitle"><?php echo e(tr("Öffentliche Links")); ?></h5>
+                </div>
+                <div class="modal-body">
+                    <p><?php echo e(tr("Wer einen Link kennt, kann ohne Konto drucken. Gib jeder Gruppe einen eigenen, dann schaltest du bei Spam nur diesen aus.")); ?></p>
+                    <ul id="linkList" class="list-unstyled"></ul>
+                    <form id="linkForm">
+                        <label class="label" for="linkName"><?php echo e(tr("Neuer Link für")); ?></label>
+                        <input id="linkName" class="form-control mb-2" maxlength="40" placeholder="<?php echo e(tr("Discord, Freunde, Familie …")); ?>" required>
+                        <button type="submit" id="linkAdd" class="btn btn-primary btn-block"><?php echo e(tr("Link erstellen")); ?></button>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-link" data-dismiss="modal"><?php echo e(tr("Schließen")); ?></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 <?php
   require_once "functions/footer.php";
 ?>
@@ -331,95 +340,9 @@
                 $("#changeDisplaynameConfirm").data("printerid", data.printer_id);
                 $("#changeDisplaynameText").val(data.friendly_name);
 
-                $("#changePrinterPublicBtn").data("printerid", printer_id);
+                $("#openLinksFromEdit").data("printerid", printer_id);
                 $("#openSharedPrinterSheetFromEdit").data("printerid", printer_id);
-                if(data.public){
-                  $("#changePrinterPublicBtn").data("method", "DELETE");
-                  $("#PrinterPublicIcon").addClass("text-success").removeClass("text-danger").attr("name", "checkmark-circle-outline");
-                  $("#printPublicURLBtn").data("printerid", printer_id).show();
-                }else{
-                  $("#changePrinterPublicBtn").data("method", "PUT");
-                  $("#PrinterPublicIcon").addClass("text-danger").removeClass("text-success").attr("name", "close-circle-outline");
-                  $("#printPublicURLBtn").hide();
-                }
-
                 $("#editPrinterSheet").modal("show");
-              }
-          })
-          .fail(function(xhr) {
-              json = xhr.responseJSON;
-
-              $("body").toastbox({
-                  position: "center",
-                  icon: "close-circle-outline",
-                  icon_class: "text-danger",
-                  taptoclose: true,
-                  autoclose: 2000,
-                  closebtn: false,
-                  text: json.error.description
-              });
-          });
-        });
-
-        $("#changePrinterPublicBtn").click(function(){
-          let printer_id = $(this).data("printerid");
-          let method = $(this).data("method");
-
-          $.ajax({
-              dataType: "json" ,
-              url: "/api/printer/"+printer_id+"/public",
-              type: method,
-              success: function(data) {
-                location.reload();
-              }
-          })
-          .fail(function(xhr) {
-              json = xhr.responseJSON;
-
-              $("body").toastbox({
-                  position: "center",
-                  icon: "close-circle-outline",
-                  icon_class: "text-danger",
-                  taptoclose: true,
-                  autoclose: 2000,
-                  closebtn: false,
-                  text: json.error.description
-              });
-          });
-        });
-
-        $("#printPublicURLBtn").click(function(){
-          let printer_id = $(this).data("printerid");
-
-          $.ajax({
-              dataType: "json" ,
-              url: "/api/printer/"+printer_id+"/public",
-              type: "GET",
-              data: {
-                printcode: true
-              },
-              success: function(data) {
-                if(data.printed){                  
-                  $("body").toastbox({
-                    position: "center",
-                    icon: "checkmark-circle-outline",
-                    icon_class: "text-success",
-                    taptoclose: true,
-                    autoclose: 2000,
-                    closebtn: false,
-                    text: "<?php echo $t->t("Printjob has been started"); ?>"
-                  });
-                }else{
-                  $("body").toastbox({
-                    position: "center",
-                    icon: "close-circle-outline",
-                    icon_class: "text-danger",
-                    taptoclose: true,
-                    autoclose: 2000,
-                    closebtn: false,
-                    text: "<?php echo $t->t("Printjob couldn't been started"); ?>"
-                  });
-                }
               }
           })
           .fail(function(xhr) {
@@ -705,3 +628,5 @@
       });
     });
 </script>
+<script src="/assets/js/common.js"></script>
+<script src="/assets/js/links.js"></script>

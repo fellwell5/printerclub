@@ -127,3 +127,7 @@ a.menu-item:hover { color: var(--accent-dark); text-decoration: none; }
 @media (max-width: 575px) {
     .stat { padding: 10px; font-size: .85rem; }
 }
+
+.link-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.link-address { overflow-wrap: anywhere; }
+.link-off .link-address { text-decoration: line-through; }

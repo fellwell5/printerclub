@@ -34,11 +34,9 @@
       exit();
     }
 
-    $result = $db->query("SELECT `printers`.*, `users`.`display_name`, `printer_public`.`public_id` FROM `user_printer`
+    $result = $db->query("SELECT `printers`.*, `users`.`display_name` FROM `user_printer`
     JOIN `printers` ON
         `user_printer`.`printer_id`=`printers`.`printer_id`
-    LEFT JOIN `printer_public` ON
-        `user_printer`.`printer_id`=`printer_public`.`printer_id`
     JOIN `users` ON
         `printers`.`owner_id`=`users`.`user_id`
     WHERE `user_printer`.`user_id`=$user_id AND `user_printer`.`printer_id`=$printer_id;"
@@ -58,12 +56,12 @@
   if (isset($_GET["public_id"])) {
     $public_id = $db->real_escape_string($_GET["public_id"]);
 
-    $result = $db->query("SELECT `printers`.*, `users`.`display_name`, `printer_public`.`public_id` FROM `printers`
-        LEFT JOIN `printer_public` ON
-            `printers`.`printer_id`=`printer_public`.`printer_id`
+    $result = $db->query("SELECT `printers`.*, `users`.`display_name`, `printer_links`.`public_id` FROM `printers`
+        JOIN `printer_links` ON
+            `printers`.`printer_id`=`printer_links`.`printer_id`
         JOIN `users` ON
             `printers`.`owner_id`=`users`.`user_id`
-        WHERE `printer_public`.`public_id`='$public_id';"
+        WHERE `printer_links`.`public_id`='$public_id' AND `printer_links`.`active`=1;"
     );
     if ($result->num_rows != 1) {
       require_once "functions/header.php";

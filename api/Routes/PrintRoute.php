@@ -36,7 +36,7 @@ $app->group('/print', function (RouteCollectorProxy $group) {
         $printed = PrinterConnection::to($printer["printer_uri"])->printText($printer["printer_uri"], $params["text"], $from_name);
 
         if ($printed) {
-            PrintLog::add($user_id, $printer_id, 'api_print_text', $from_name, $description);
+            PrintLog::add($user_id, $printer_id, 'api_print_text', $from_name, $description, $request->getAttribute("link"));
         }
 
         $output = ["printer_id" => $printer_id, "text" => $params["text"], "printed" => $printed];
@@ -69,7 +69,7 @@ $app->group('/print', function (RouteCollectorProxy $group) {
         $printed = PrinterConnection::to($printer["printer_uri"])->printHtml($printer["printer_uri"], $params["html"], $from_name);
 
         if ($printed) {
-            PrintLog::add($user_id, $printer_id, 'api_print_html', $from_name, $description);
+            PrintLog::add($user_id, $printer_id, 'api_print_html', $from_name, $description, $request->getAttribute("link"));
         }
 
         $output = ["printer_id" => $printer_id, "html" => $params["html"], "printed" => $printed];
@@ -178,7 +178,7 @@ $app->group('/print', function (RouteCollectorProxy $group) {
         $printed = PrinterConnection::to($printer["printer_uri"])->printImage($printer["printer_uri"], $image_data, $mime_type, $from_name);
 
         if ($printed) {
-            PrintLog::add($user_id, $printer_id, 'api_print_image', $from_name, $description);
+            PrintLog::add($user_id, $printer_id, 'api_print_image', $from_name, $description, $request->getAttribute("link"));
         }
 
         $output = ["printer_id" => $printer_id, "image_size" => $uploadedFile->getSize(), "image_type" => $uploadedFile->getClientMediaType(), "printed" => $printed];

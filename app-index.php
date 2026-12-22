@@ -40,11 +40,9 @@ require_once "functions/header.php";
             </div>
             <div class="row">
                 <?php
-                    $result = $db->query("SELECT `printers`.*, `users`.`display_name`, `printer_public`.`public_id` FROM `user_printer`
+                    $result = $db->query("SELECT `printers`.*, `users`.`display_name` FROM `user_printer`
                         JOIN `printers` ON
                         `user_printer`.`printer_id`=`printers`.`printer_id`
-                        LEFT JOIN `printer_public` ON
-                            `user_printer`.`printer_id`=`printer_public`.`printer_id`
                         JOIN `users` ON
                         `printers`.`owner_id`=`users`.`user_id`
                         WHERE `user_printer`.`user_id`=".$_SESSION["user_id"]."

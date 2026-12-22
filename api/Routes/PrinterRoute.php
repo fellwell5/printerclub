@@ -23,11 +23,9 @@ $app->group('/printer', function (RouteCollectorProxy $group) {
         $user_id = $request->getAttribute("user_id");
         
         $output = ["user_id" => $user_id, "printers" => []];
-        $result = $db->query("SELECT `printers`.*, `users`.`display_name`, `printer_public`.`public_id` FROM `user_printer`
+        $result = $db->query("SELECT `printers`.*, `users`.`display_name`, (SELECT COUNT(*) FROM `printer_links` WHERE `printer_links`.`printer_id`=`printers`.`printer_id` AND `printer_links`.`active`=1) AS `links` FROM `user_printer`
             JOIN `printers` ON
             `user_printer`.`printer_id`=`printers`.`printer_id`
-            LEFT JOIN `printer_public` ON
-                `user_printer`.`printer_id`=`printer_public`.`printer_id`
             JOIN `users` ON
             `printers`.`owner_id`=`users`.`user_id`
             WHERE `user_printer`.`user_id`=$user_id;"
@@ -41,8 +39,7 @@ $app->group('/printer', function (RouteCollectorProxy $group) {
                 "owner_name" => $row["display_name"],
                 "verified" => boolval($row["verified"]),
                 "shared" => boolval(!($user_id == $row["owner_id"])),
-                "public" => boolval(!is_null($row["public_id"])),
-                "public_id" => (is_null($row["public_id"]) ? null:$row["public_id"]),
+                "public" => $row["links"] > 0,
                 "created_at" => $row["created_at"],
                 "updated_at" => $row["updated_at"]
             ];
@@ -130,11 +127,9 @@ $app->group('/printer', function (RouteCollectorProxy $group) {
 
         $printer_id = intval($args["id"]);
         
-        $result = $db->query("SELECT `printers`.*, `users`.`display_name`, `printer_public`.`public_id` FROM `user_printer`
+        $result = $db->query("SELECT `printers`.*, `users`.`display_name`, (SELECT COUNT(*) FROM `printer_links` WHERE `printer_links`.`printer_id`=`printers`.`printer_id` AND `printer_links`.`active`=1) AS `links` FROM `user_printer`
             JOIN `printers` ON
                 `user_printer`.`printer_id`=`printers`.`printer_id`
-            LEFT JOIN `printer_public` ON
-                `user_printer`.`printer_id`=`printer_public`.`printer_id`
             JOIN `users` ON
                 `printers`.`owner_id`=`users`.`user_id`
             WHERE `user_printer`.`user_id`=$user_id AND `user_printer`.`printer_id`=$printer_id;"
@@ -150,8 +145,7 @@ $app->group('/printer', function (RouteCollectorProxy $group) {
                 "owner_name" => $row["display_name"],
                 "verified" => boolval($row["verified"]),
                 "shared" => boolval(!($user_id == $row["owner_id"])),
-                "public" => boolval(!is_null($row["public_id"])),
-                "public_id" => (is_null($row["public_id"]) ? null:$row["public_id"]),
+                "public" => $row["links"] > 0,
                 "created_at" => $row["created_at"],
                 "updated_at" => $row["updated_at"]
             ];
@@ -517,130 +511,4 @@ $app->group('/printer', function (RouteCollectorProxy $group) {
             throw new HttpNotFoundException($request, $t->t("The item you searched for was not found.")."\n".$t->t("Do you have permissions to view this printer?"));
         }
     })->setName('printer-deleteshare');
-    
-    $group->put('/{printer_id:[0-9]+}/public', function ($request, $response, array $args) {
-        global $t;
-
-        $db = Databases::db();
-        $owner_id = $request->getAttribute("user_id");
-
-        $printer_id = intval($args["printer_id"]);
-        
-        $result = $db->query("SELECT `printers`.* FROM `printers`
-        WHERE `printers`.`owner_id`=$owner_id AND `printers`.`printer_id`=$printer_id;"
-        );
-        
-        if ($result->num_rows == 1) {
-            $result = $db->query("SELECT `printer_public`.* FROM `printer_public`
-            WHERE `printer_public`.`printer_id`=$printer_id;"
-            );
-            if ($result->num_rows == 1) {
-                $row = $result->fetch_assoc();
-
-                $public_id = $row["public_id"];
-                $created_at = $row["created_at"];
-                $http_code = 200;
-            } else {
-                $data = random_bytes(16);
-                $public_id = strtoupper(vsprintf('%s', str_split(bin2hex($data), 8)));
-                $created_at = date("Y-m-d H:i:s");
-                $http_code = 201;
-
-                $result = $db->query("INSERT INTO `printer_public`
-                    (`printer_id`, `public_id`) VALUES 
-                    ($printer_id,'$public_id');"
-                );
-                if (!$result) {
-                    throw new HttpInternalServerErrorException($request, $t->t("Database error"));
-                }
-            }
-
-            $output = ["printer_id" => $printer_id, "public_id" => $public_id, "created_at" => $created_at];
-
-            $json = json_encode($output);
-            $response->getBody()->write($json);
-            return $response
-                    ->withHeader('Content-Type', 'application/json')
-                    ->withStatus($http_code);
-        } else {
-            throw new HttpNotFoundException($request, $t->t("The printer you searched for was not found.")."\n".$t->t("Do you have permissions to view this printer?"));
-        }
-    })->setName('printer-addpublic');
-
-    $group->get('/{printer_id:[0-9]+}/public', function ($request, $response, array $args) {
-        global $t;
-
-        $db = Databases::db();
-        $user_id = $request->getAttribute("user_id");
-
-        $printer_id = intval($args["printer_id"]);
-        
-        $result = $db->query("SELECT `printers`.*, `users`.`display_name`, `printer_public`.`public_id` FROM `user_printer`
-        JOIN `printers` ON
-            `user_printer`.`printer_id`=`printers`.`printer_id`
-        LEFT JOIN `printer_public` ON
-            `user_printer`.`printer_id`=`printer_public`.`printer_id`
-        JOIN `users` ON
-            `printers`.`owner_id`=`users`.`user_id`
-        WHERE `user_printer`.`user_id`=$user_id AND `user_printer`.`printer_id`=$printer_id AND `printer_public`.`public_id` IS NOT NULL;"
-        );
-        
-        if ($result->num_rows == 1) {
-            $row = $result->fetch_assoc();
-            $output = ["printer_id" => $printer_id, "public_id" => $row["public_id"], "created_at" => $row["created_at"]];
-
-            
-            if (!empty($request->getQueryParam("printcode")) && $request->getQueryParam("printcode")) {
-                $public_link = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://$_SERVER[HTTP_HOST]/public/$row[public_id]";
-                $png = Bon\System::publicLink($user_id, $row["friendly_name"], $row["display_name"], $public_link);
-
-                $printed = PrinterConnection::to($row["printer_uri"])->printImage($row["printer_uri"], $png, "image/png");
-                $output["printed"] = $printed;
-                
-                if ($printed) {
-                    $result = $db->query("INSERT INTO `print_log`
-                        (`user_id`, `printer_id`, `printed`) VALUES 
-                        ($user_id, $printer_id,'printer_public_code');"
-                    );
-                    if (!$result) {
-                        throw new HttpInternalServerErrorException($request, $t->t("Database error"));
-                    }
-                }
-            }
-
-            $json = json_encode($output);
-            $response->getBody()->write($json);
-            return $response
-                    ->withHeader('Content-Type', 'application/json')
-                    ->withStatus(200);
-        } else {
-            throw new HttpNotFoundException($request, $t->t("The printer you searched for was not found or is not public."));
-        }
-    })->setName('printer-getpublicbyid');
-
-    $group->delete('/{printer_id:[0-9]+}/public', function ($request, $response, array $args) {
-        global $t;
-
-        $db = Databases::db();
-        $user_id = $request->getAttribute("user_id");
-
-        $printer_id = intval($args["printer_id"]);
-        
-        $result = $db->query("SELECT `printer_public`.*,`printers`.`owner_id` FROM `printer_public`
-        JOIN `printers` ON
-            `printer_public`.`printer_id`=`printers`.`printer_id`
-        WHERE `printers`.`owner_id`=$user_id AND `printer_public`.`printer_id`=$printer_id;"
-        );
-        
-        if ($result->num_rows == 1) {
-            $result = $db->query("DELETE FROM `printer_public` WHERE `printer_public`.`printer_id`=$printer_id;");
-            if (!$result) {
-                throw new HttpInternalServerErrorException($request, $t->t("Database error"));
-            }
-
-            return $response->withStatus(204);
-        } else {
-            throw new HttpNotFoundException($request, $t->t("The printer you searched for was not found.")."\n".$t->t("Do you have permissions to view this printer?"));
-        }
-    })->setName('printer-deletepublic');
 })->add($mw_force_login);

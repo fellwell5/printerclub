@@ -72,9 +72,7 @@ $mw_printing = function (Request $request, RequestHandler $handler) {
     
     $printer_id = intval($route->getArgument('id'));
 
-    $result = $db->query("SELECT `printers`.*, `printer_public`.`public_id` FROM `printers`
-        LEFT JOIN `printer_public` ON
-            `printers`.`printer_id`=`printer_public`.`printer_id`
+    $result = $db->query("SELECT `printers`.* FROM `printers`
         WHERE `printers`.`printer_id`=$printer_id;"
     );
 
@@ -85,8 +83,9 @@ $mw_printing = function (Request $request, RequestHandler $handler) {
     // Guests have to know the secret public_id, the printer number alone can be guessed
     $params = (array) $request->getParsedBody();
     $public_id = is_string($params["public_id"] ?? null) ? $params["public_id"] : "";
-    $has_public_link = !is_null($printer_row["public_id"]) && hash_equals($printer_row["public_id"], $public_id);
-    if (!$has_public_link) {
+    $link = $public_id === "" ? null : PrinterLinks::open($public_id);
+    if (!$link || (int) $link["printer_id"] !== $printer_id) {
+        $link = null;
         $result = $db->query("SELECT `user_printer`.* FROM `user_printer`
             WHERE `user_printer`.`printer_id`=$printer_id AND `user_printer`.`user_id`=$user_id;"
         );
@@ -99,7 +98,7 @@ $mw_printing = function (Request $request, RequestHandler $handler) {
         throw new HttpForbiddenException($request, $t->t("This printer has not been verified yet."));
     }
 
-    $request = $request->withAttribute("printer", $printer_row);
+    $request = $request->withAttribute("printer", $printer_row)->withAttribute("link", $link);
 
     $response = $handler->handle($request);
     return $response;
