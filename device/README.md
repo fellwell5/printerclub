@@ -24,6 +24,8 @@ A Paperang accepts one connection at a time, so it works either with device.li o
 
 ## Good to know
 
+- Prints come out upside down, the same as with device.li, so you can read them while the paper hangs down at the front.
+  Does the paper of your printer come out at the top, add `--no-rotate`
 - The secret of the printer is in `~/.config/printerclub/printer.json`. Delete the file to start again with a new code
 - Is the printer off, messages wait for two hours. Scheduled Bons wait until the end of their time window
 - A print that fails three times is dropped and the owner gets a notification

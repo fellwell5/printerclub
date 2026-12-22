@@ -27,11 +27,13 @@ def log(message):
     print(message, flush=True)
 
 
-def bitmap(png):
+def bitmap(png, rotate=False):
     """Rows of 48 bytes, a set bit is a black dot."""
     image = Image.open(io.BytesIO(png)).convert("L")
     if image.width != WIDTH:
         image = image.resize((WIDTH, max(1, round(image.height * WIDTH / image.width))))
+    if rotate:
+        image = image.transpose(Image.Transpose.ROTATE_180)
     return ImageOps.invert(image).point(lambda grey: 255 if grey > 127 else 0).convert("1", dither=Image.Dither.NONE).tobytes()
 
 
@@ -177,7 +179,7 @@ class Server:
         self.request("/jobs/%d" % job, {"printed": printed})
 
 
-def work(server, printer):
+def work(server, printer, rotate):
     """One round. Returns True when there may be more to print."""
     if "token" not in server.state:
         server.register()
@@ -196,7 +198,7 @@ def work(server, printer):
     # The report got lost last time: it is on paper already, so only report it again
     if server.state.get("printed") != number:
         try:
-            printer.print(bitmap(png))
+            printer.print(bitmap(png, rotate))
         except Exception as err:
             log("Print %d failed: %r" % (number, err))
             server.report(number, False)
@@ -218,6 +220,7 @@ def main():
     parser.add_argument("--paperang-path", default="~/python-paperang", help="paperang: folder of python-paperang (default %(default)s)")
     parser.add_argument("--state", default="~/.config/printerclub/printer.json", help="file for the secret of this printer (default %(default)s)")
     parser.add_argument("--language", default="en", choices=["en", "de"], help="language of the first print")
+    parser.add_argument("--no-rotate", action="store_true", help="for printers where the paper comes out at the top")
     parser.add_argument("--once", action="store_true", help="print what is waiting and stop")
     options = parser.parse_args()
 
@@ -225,6 +228,9 @@ def main():
         log("Warning: without https others in your network can read your prints")
     printer = PRINTERS[options.printer](options)
     server = Server(options.server, options.state, options.printer, options.language)
+
+    # Paper that hangs down at the front can only be read when the end of the print comes out first
+    rotate = not options.no_rotate and options.printer != "folder"
 
     waiting = None
     while True:
@@ -235,7 +241,7 @@ def main():
                 log("Printer ready")
                 waiting = False
             try:
-                while work(server, printer) and printer.ready():
+                while work(server, printer, rotate) and printer.ready():
                     pass
             except (OSError, ValueError) as err:  # No network or no valid answer
                 log("Server: %s" % err)
