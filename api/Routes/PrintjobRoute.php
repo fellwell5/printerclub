@@ -36,15 +36,15 @@ $app->group('/printjob', function (RouteCollectorProxy $group) {
 
         $output = ["user_id" => $user_id, "page" => $page, "offset" => $offset, "limit" => $limit, "entries" => null, "printjobs" => []];
 
-        $result = $db->query("SELECT `print_log`.*, `printers`.`friendly_name`, `users`.`display_name` FROM `user_printer`
-            JOIN `print_log` ON
-                `user_printer`.`printer_id`=`print_log`.`printer_id`
+        $result = $db->query("SELECT `print_log`.*, `printers`.`friendly_name`, `users`.`display_name` FROM `print_log`
+            LEFT JOIN `user_printer` ON
+                `user_printer`.`printer_id`=`print_log`.`printer_id` AND `user_printer`.`user_id`=$user_id
             LEFT JOIN `users` ON
                 `print_log`.`user_id`=`users`.`user_id`
-            JOIN `printers` ON
-                `user_printer`.`printer_id`=`printers`.`printer_id`
-            WHERE `user_printer`.`user_id`=$user_id
-            ORDER BY `print_log`.`printed_at` DESC
+            LEFT JOIN `printers` ON
+                `print_log`.`printer_id`=`printers`.`printer_id`
+            WHERE (`user_printer`.`user_id` IS NOT NULL OR (`print_log`.`printer_id` IS NULL AND `print_log`.`user_id`=$user_id))
+            ORDER BY `print_log`.`printed_at` DESC, `print_log`.`print_log_id` DESC
             LIMIT $offset,$limit;"
         );
         while ($row = $result->fetch_assoc()) {
@@ -53,7 +53,7 @@ $app->group('/printjob', function (RouteCollectorProxy $group) {
                 "print_log_id" => $row["print_log_id"],
                 "printed" => $row["printed"],
                 "printer_id" => $row["printer_id"],
-                "printer_name" => $row["friendly_name"],
+                "printer_name" => $row["friendly_name"] ?? tr("Gelöschter Drucker"),
                 "user_id" => $row["user_id"],
                 "from_name" => (is_null($row["user_id"]) ? $row["from_name"] : $row["display_name"]),
                 "description" => $row["description"],
@@ -78,14 +78,14 @@ $app->group('/printjob', function (RouteCollectorProxy $group) {
         
         $print_log_id = intval($args["id"]);
 
-        $result = $db->query("SELECT `print_log`.*, `printers`.`friendly_name`, `users`.`display_name` FROM `user_printer`
-            JOIN `print_log` ON
-                `user_printer`.`printer_id`=`print_log`.`printer_id`
+        $result = $db->query("SELECT `print_log`.*, `printers`.`friendly_name`, `users`.`display_name` FROM `print_log`
+            LEFT JOIN `user_printer` ON
+                `user_printer`.`printer_id`=`print_log`.`printer_id` AND `user_printer`.`user_id`=$user_id
             LEFT JOIN `users` ON
                 `print_log`.`user_id`=`users`.`user_id`
-            JOIN `printers` ON
-                `user_printer`.`printer_id`=`printers`.`printer_id`
-            WHERE `user_printer`.`user_id`=$user_id AND `print_log`.`print_log_id`=$print_log_id;"
+            LEFT JOIN `printers` ON
+                `print_log`.`printer_id`=`printers`.`printer_id`
+            WHERE (`user_printer`.`user_id` IS NOT NULL OR (`print_log`.`printer_id` IS NULL AND `print_log`.`user_id`=$user_id)) AND `print_log`.`print_log_id`=$print_log_id;"
         );
         if ($result->num_rows == 1) {
             $row = $result->fetch_assoc();
@@ -95,7 +95,7 @@ $app->group('/printjob', function (RouteCollectorProxy $group) {
                 "print_log_id" => $row["print_log_id"],
                 "printed" => $row["printed"],
                 "printer_id" => $row["printer_id"],
-                "printer_name" => $row["friendly_name"],
+                "printer_name" => $row["friendly_name"] ?? tr("Gelöschter Drucker"),
                 "user_id" => $row["user_id"],
                 "from_name" => (is_null($row["user_id"]) ? $row["from_name"] : $row["display_name"]),
                 "description" => $row["description"],

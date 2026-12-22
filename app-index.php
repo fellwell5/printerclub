@@ -18,7 +18,8 @@ require_once "functions/header.php";
         $user_id = intval($_SESSION["user_id"]);
         $count = fn(string $sql): int => intval($db->query($sql)->fetch_assoc()["total"]);
         $printers = $count("SELECT COUNT(*) AS `total` FROM `user_printer` WHERE `user_id`=$user_id;");
-        $printed = $count("SELECT COUNT(*) AS `total` FROM `user_printer` JOIN `print_log` ON `print_log`.`printer_id`=`user_printer`.`printer_id` WHERE `user_printer`.`user_id`=$user_id;");
+        $printed = $count("SELECT COUNT(*) AS `total` FROM `print_log` LEFT JOIN `user_printer` ON `user_printer`.`printer_id`=`print_log`.`printer_id` AND `user_printer`.`user_id`=$user_id
+            WHERE `user_printer`.`user_id` IS NOT NULL OR (`print_log`.`printer_id` IS NULL AND `print_log`.`user_id`=$user_id);");
         $planned = count(array_filter(Bon\Store::all($user_id), fn($bon) => $bon["next_run_at"] !== null));
     ?>
     <main id="page">

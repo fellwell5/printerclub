@@ -483,4 +483,5 @@ Water the plants',
     'Neuer Link für' => 'New link for',
     'Discord, Freunde, Familie …' => 'Discord, friends, family …',
     'Link erstellen' => 'Create link',
+    'Gelöschter Drucker' => 'Deleted printer',
 ];
