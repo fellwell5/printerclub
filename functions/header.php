@@ -31,6 +31,9 @@
     <meta charset="utf-8">
     <title><?php echo e($page_title); ?></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffcb2e" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#20232c" media="(prefers-color-scheme: dark)">
     <meta name="description" content="Printerclub is a site where you can let your little printer print interesting things for your daily use.">
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="/assets/css/lib/bootstrap.min.css">
