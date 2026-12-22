@@ -42,6 +42,8 @@ Requires PHP 8.2 or newer with `curl`, `gd`, `intl`, `mbstring`, `mysqli` and `p
 * * * * * /usr/bin/php /path/to/printerclub/bin/print-due.php
 ```
 
+Update an installation that was cloned with git: `sh bin/update.sh`. It pulls the new version, installs dependencies and changes the tables if needed (with a copy of the database first).
+
 ## The printer
 
 Any printer that is connected to [device.li](https://device.li) works. You can build one from a Raspberry Pi and a small thermal printer:
