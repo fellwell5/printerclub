@@ -1,0 +1,14 @@
+[Unit]
+Description=Prints for printerclub
+Wants=network-online.target
+After=network-online.target bluetooth.target
+
+[Service]
+# Change user, address and printer
+User=pi
+ExecStart=/usr/bin/python3 /home/pi/printerclub/device/printerclub_printer.py --server https://printerclub.example --printer escpos
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

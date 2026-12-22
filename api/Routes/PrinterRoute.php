@@ -268,8 +268,7 @@ $app->group('/printer', function (RouteCollectorProxy $group) {
 
             $png = Bon\System::verification($user_id, $row["friendly_name"], $row["verification_code"], $verify_link);
 
-            $deviceli = new Deviceli;
-            $printed = $deviceli->printImage($row["printer_uri"], $png, "image/png");
+            $printed = PrinterConnection::to($row["printer_uri"])->printImage($row["printer_uri"], $png, "image/png");
 
             if($printed){
                 $result = $db->query("INSERT INTO `print_log`
@@ -366,8 +365,7 @@ $app->group('/printer', function (RouteCollectorProxy $group) {
         if ($result->num_rows == 1) {
             $row = $result->fetch_assoc();
 
-            $deviceli = new Deviceli;
-            $status = $deviceli->getStatus($row["printer_uri"]);
+            $status = PrinterConnection::to($row["printer_uri"])->getStatus($row["printer_uri"]);
 
             $status["printer_id"] = $printer_id;
 
@@ -596,8 +594,7 @@ $app->group('/printer', function (RouteCollectorProxy $group) {
                 $public_link = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://$_SERVER[HTTP_HOST]/public/$row[public_id]";
                 $png = Bon\System::publicLink($user_id, $row["friendly_name"], $row["display_name"], $public_link);
 
-                $deviceli = new Deviceli;
-                $printed = $deviceli->printImage($row["printer_uri"], $png, "image/png");
+                $printed = PrinterConnection::to($row["printer_uri"])->printImage($row["printer_uri"], $png, "image/png");
                 $output["printed"] = $printed;
                 
                 if ($printed) {

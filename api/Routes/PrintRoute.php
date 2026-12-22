@@ -33,8 +33,7 @@ $app->group('/print', function (RouteCollectorProxy $group) {
 
         $printer = $request->getAttribute("printer");
 
-        $deviceli = new Deviceli;
-        $printed = $deviceli->printText($printer["printer_uri"], $params["text"], $from_name);
+        $printed = PrinterConnection::to($printer["printer_uri"])->printText($printer["printer_uri"], $params["text"], $from_name);
 
         if ($printed) {
             PrintLog::add($user_id, $printer_id, 'api_print_text', $from_name, $description);
@@ -63,9 +62,11 @@ $app->group('/print', function (RouteCollectorProxy $group) {
         $description = (!empty($params["description"])) ? (string) $params["description"] : null;
 
         $printer = $request->getAttribute("printer");
+        if (PrinterConnection::isDirect($printer["printer_uri"])) {
+            throw new HttpBadRequestException($request, tr("HTML geht nur bei Druckern über device.li. Schick stattdessen Text oder ein Bild."));
+        }
 
-        $deviceli = new Deviceli;
-        $printed = $deviceli->printHtml($printer["printer_uri"], $params["html"], $from_name);
+        $printed = PrinterConnection::to($printer["printer_uri"])->printHtml($printer["printer_uri"], $params["html"], $from_name);
 
         if ($printed) {
             PrintLog::add($user_id, $printer_id, 'api_print_html', $from_name, $description);
@@ -174,8 +175,7 @@ $app->group('/print', function (RouteCollectorProxy $group) {
 
         $printer = $request->getAttribute("printer");
 
-        $deviceli = new Deviceli;
-        $printed = $deviceli->printImage($printer["printer_uri"], $image_data, $mime_type, $from_name);
+        $printed = PrinterConnection::to($printer["printer_uri"])->printImage($printer["printer_uri"], $image_data, $mime_type, $from_name);
 
         if ($printed) {
             PrintLog::add($user_id, $printer_id, 'api_print_image', $from_name, $description);

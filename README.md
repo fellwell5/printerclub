@@ -46,7 +46,12 @@ Update an installation that was cloned with git: `sh bin/update.sh`. It pulls th
 
 ## The printer
 
-Any printer that is connected to [device.li](https://device.li) works. You can build one from a Raspberry Pi and a small thermal printer:
+There are two equal ways to connect one:
+
+- **device.li:** any printer that is connected to [device.li](https://device.li), an original Little Printer included
+- **Directly:** a small program on a Raspberry Pi fetches the prints from printerclub, see [device](device/README.md)
+
+For device.li you can build one from a Raspberry Pi and a small thermal printer:
 [sirius-client](https://github.com/KTamas/sirius-client) receives the prints and knows ESC/POS, Star and Paperang printers over USB,
 [python-paperang](https://github.com/tinyprinter/python-paperang) prints on a Paperang.
 Step by step with both as services: [installation notes from 2021](https://gist.github.com/fellwell5/df618276728409ee7b3e06658323901d).

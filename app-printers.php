@@ -3,7 +3,6 @@
 
   $cl = new Checklogin();
   $db = Databases::db();
-  $deviceli = new Deviceli();
   
   use DElfimov\Translate\Translate;
   use DElfimov\Translate\Loader\PhpFilesLoader;
@@ -57,7 +56,7 @@
                             <tr>
                                 <th scope="col"><?php echo $t->t("Displayname"); ?></th>
                                 <th scope="col"><?php echo $t->t("Managed by"); ?></th>
-                                <th scope="col"><?php echo $t->t("Printer URL"); ?></th>
+                                <th scope="col"><?php echo tr("Verbindung"); ?></th>
                                 <th scope="col"><?php echo $t->t("Verified"); ?></th>
                                 <th scope="col"><?php echo $t->t("Status"); ?></th>
                                 <th scope="col"></th>
@@ -98,7 +97,9 @@
                                       </div>";
                                     }?></td>
                                     <td><?php
-                                    if ($row["owner_id"] == $_SESSION["user_id"]) {
+                                    if (PrinterConnection::isDirect($row["printer_uri"])) {
+                                      echo e(tr("Direkte Verbindung"));
+                                    } elseif ($row["owner_id"] == $_SESSION["user_id"]) {
                                       echo "<a href=\"".e($row["printer_uri"])."\" target=\"_blank\" rel=\"noopener\">".e($row["printer_uri"])."</a>";
                                     } else {
                                       $printer_uri = "https://device.li/".substr(str_shuffle(str_repeat($x='0123456789abcdefghijklmnopqrstuvwxyz', ceil(20/strlen($x)) )),1,20);
@@ -120,7 +121,7 @@
                                         </div></a>";
                                     }?></td>
                                     <td><?php
-                                      $status = $deviceli->getStatus($row["printer_uri"]);
+                                      $status = PrinterConnection::to($row["printer_uri"])->getStatus($row["printer_uri"]);
                                       if (is_null($status)) {
                                         echo "<div class=\"tag\">
                                         <i class=\"tag-icon bg-secondary\">

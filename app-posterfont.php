@@ -87,8 +87,7 @@
     $printer_id = $row["printer_id"];
   }
   
-  $deviceli = new Deviceli;
-  $printer_status = $deviceli->getStatus($row["printer_uri"]);
+  $printer_status = PrinterConnection::to($row["printer_uri"])->getStatus($row["printer_uri"]);
 
   define("TITLE", $row["friendly_name"]);
   require_once "functions/header.php";

@@ -30,7 +30,7 @@ class Printer
         $png = $draw();
         $sent = self::$send
             ? (self::$send)($printer["printer_uri"], $png)
-            : (new \Deviceli())->printImage($printer["printer_uri"], $png, "image/png", "printerclub");
+            : \PrinterConnection::to($printer["printer_uri"])->printImage($printer["printer_uri"], $png, "image/png", "printerclub", 600);
         if ($sent) {
             try {
                 \PrintLog::add($user_id, $printer_id, "bon", "printerclub", $name);
@@ -43,7 +43,7 @@ class Printer
 
     private static function isOnline(string $uri): bool
     {
-        return self::$online ? (self::$online)($uri) : ((new \Deviceli())->getStatus($uri)["status"] ?? "") === "online";
+        return self::$online ? (self::$online)($uri) : (\PrinterConnection::to($uri)->getStatus($uri)["status"] ?? "") === "online";
     }
 
     /** Called every minute by bin/print-due.php */

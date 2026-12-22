@@ -2,7 +2,7 @@
 $root = dirname(__DIR__);
 if (PHP_SAPI === "cli") {
     $_SERVER["DOCUMENT_ROOT"] = $_SERVER["DOCUMENT_ROOT"] ?: $root;
-} else {
+} elseif (!Bon\System::isDeviceRequest()) {
     session_start(["cookie_httponly" => true, "cookie_samesite" => "Lax"]);
 }
 

@@ -32,12 +32,29 @@ require_once "functions/header.php";
                                 <input type="text" class="form-control" id="displayname" placeholder="Printiboy" required>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <div>
-                                <label class="label" for="printeruri"><?php echo $t->t("Printer URL"); ?></label>
-                                <input type="text" class="form-control" id="printeruri" placeholder="https://device.li/xxxxxxxxxxxxxxx" required>
+                        <fieldset class="form-group">
+                            <legend class="label"><?php echo e(tr("Wie ist der Drucker verbunden?")); ?></legend>
+                            <div class="custom-control custom-radio mb-1">
+                                <input type="radio" class="custom-control-input" name="connection" id="viaDeviceli" value="deviceli" checked>
+                                <label class="custom-control-label" for="viaDeviceli"><?php echo e(tr("Über device.li")); ?></label>
                             </div>
-                        </div>       
+                            <div class="custom-control custom-radio">
+                                <input type="radio" class="custom-control-input" name="connection" id="viaDirect" value="direct">
+                                <label class="custom-control-label" for="viaDirect"><?php echo e(tr("Direkt mit printerclub")); ?></label>
+                            </div>
+                        </fieldset>
+                        <div class="form-group" id="deviceliField">
+                            <label class="label" for="printeruri"><?php echo $t->t("Printer URL"); ?></label>
+                            <input type="url" class="form-control" id="printeruri" placeholder="https://device.li/xxxxxxxxxxxxxxx">
+                        </div>
+                        <div class="form-group d-none" id="directField">
+                            <label class="label" for="paircode"><?php echo e(tr("Code vom Ausdruck")); ?></label>
+                            <input type="text" class="form-control" id="paircode" placeholder="ABCD-2345" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                            <div class="small mt-2">
+                                <?php echo e(tr("Der Code kommt aus dem Drucker, sobald das Programm am Raspberry Pi zum ersten Mal läuft.")); ?>
+                                <a href="https://github.com/fellwell5/printerclub/tree/main/device" target="_blank" rel="noopener"><?php echo e(tr("Zur Anleitung")); ?></a>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -70,7 +87,38 @@ require_once "functions/header.php";
         }
     }
 
-    $("input[required]").focus(function() {
+    function showConnection(){
+        const direct = $("#viaDirect").prop("checked");
+        $("#directField").toggleClass("d-none", !direct);
+        $("#deviceliField").toggleClass("d-none", direct);
+        $("#paircode").prop("required", direct);
+        $("#printeruri").prop("required", !direct);
+    }
+
+    function showToast(good, text){
+        $("body").toastbox({
+            position: "center",
+            icon: good ? "checkmark-circle-outline" : "close-circle-outline",
+            icon_class: good ? "text-success" : "text-danger",
+            taptoclose: true,
+            autoclose: good ? 2000 : 4000,
+            closebtn: false,
+            text: text
+        });
+    }
+
+    function addDirect(){
+        $.post("/api/printer/direct", {friendly_name: $("#displayname").val(), code: $("#paircode").val()}, function(){
+            showToast(true, <?php echo js(tr("Verbunden. Gleich kommt ein Gruß aus dem Drucker.")); ?>);
+            $("#addButton").addClass("d-none");
+            $("#nextButton").removeClass("d-none");
+        }, "json").fail(function(xhr){
+            disableInputs(false);
+            showToast(false, xhr.responseJSON?.error?.description ?? <?php echo js(tr("Das hat nicht geklappt.")); ?>);
+        });
+    }
+
+    $("input").focus(function() {
         $(this).removeClass("border-danger text-danger");
     });
 
@@ -88,6 +136,8 @@ require_once "functions/header.php";
     }
 
     $(document).ready(function() {
+        $("input[name=connection]").change(showConnection);
+        showConnection();
         $("#addButton").click(function (event) {
             $("input").blur();
 
@@ -95,6 +145,11 @@ require_once "functions/header.php";
                 return;
             }
             disableInputs(true);
+
+            if($("#viaDirect").prop("checked")){
+                addDirect();
+                return;
+            }
 
             $.post( "/api/printer/", {friendly_name: $("#displayname").val(), printer_uri: $("#printeruri").val()}, function(data){
                 $.get( "/api/printer/"+data.printer_id+"/printcode", function(data){

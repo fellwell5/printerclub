@@ -34,6 +34,9 @@ $errorHandler->registerErrorRenderer('application/json', JsonErrorHandler::class
 
 $app->add(function (Request $request, RequestHandler $handler) {
     global $t;
+    if (Bon\System::isDeviceRequest()) {
+        return $handler->handle($request); // Asks every few seconds and has no login
+    }
     $cl = new Checklogin($ignore_login = true);
     
     $request = $request->withAttribute("loggedin", $cl->isLoggedIn())

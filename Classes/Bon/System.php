@@ -42,6 +42,42 @@ class System
         });
     }
 
+    public static function pairing(string $code, string $link): string
+    {
+        $c = new Canvas();
+        $c->text(Lang::t("Hallo!"), 26, true, "center");
+        $c->text(Lang::t("Ich bin dein neuer Drucker."), 13, false, "center");
+        $c->space(8);
+        $c->rule();
+        $c->image(Animals::scene("cat", "peek")[0]);
+        $c->space(8);
+        $c->text(Lang::t("Mit diesem Code verbindest du mich mit deinem Konto:"), 14, false, "center");
+        $c->space(6);
+        $c->stamp($code);
+        $c->space(12);
+        $c->qr($link, 170);
+        $c->space(8);
+        $c->text($link, 10, false, "center");
+        return $c->png();
+    }
+
+    public static function welcome(int $user_id, string $printer): string
+    {
+        return Lang::forUser($user_id, function () use ($printer) {
+            $c = self::start(Lang::t("Verbunden!"), $printer);
+            $c->image(Animals::scene("dog", "ball")[0]);
+            $c->space(8);
+            $c->text(Lang::t("Ab jetzt kommen deine Bons direkt von printerclub."), 14, false, "center");
+            return $c->png();
+        });
+    }
+
+    /** Printers with a direct connection need no session and no login */
+    public static function isDeviceRequest(): bool
+    {
+        return preg_match('#^/api/device(/|\?|$)#', $_SERVER["REQUEST_URI"] ?? "") === 1;
+    }
+
     private static function start(string $title, string $printer): Canvas
     {
         $c = new Canvas();

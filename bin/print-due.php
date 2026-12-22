@@ -12,6 +12,6 @@ $lock = fopen(sys_get_temp_dir()."/printerclub-".md5(__DIR__).".lock", "c");
 if (!flock($lock, LOCK_EX | LOCK_NB)) {
     exit;
 }
-foreach (Bon\Printer::runDue(time()) as $line) {
+foreach (array_merge(Bon\Printer::runDue(time()), DirectPrinter::cleanUp(time())) as $line) {
     echo date("Y-m-d H:i:s")." ".$line."\n";
 }

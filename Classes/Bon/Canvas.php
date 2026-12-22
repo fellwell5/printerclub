@@ -173,9 +173,9 @@ class Canvas
     }
 
     /** Places a photo, its greys become a pattern of dots (Floyd-Steinberg). */
-    public function photo(\GdImage $source, int $width, ?int $left = null): void
+    public function photo(\GdImage $source, int $width, ?int $left = null, int $max = 500): void
     {
-        $height = min(500, (int) round(imagesy($source) * $width / imagesx($source)));
+        $height = min($max, (int) round(imagesy($source) * $width / imagesx($source)));
         $out = imagecreatetruecolor($width, $height);
         imagefill($out, 0, 0, 0xFFFFFF);
         imagecopyresampled($out, $source, 0, 0, 0, 0, $width, $height, imagesx($source), imagesy($source));
